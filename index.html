@@ -2,13 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ABSH点検報告書</title>
 <meta name="claude:search" content="スマホやiPadで車検ライン機器の臨時整備・定期点検の報告書を作るツール。Excelの様式1（判定値チェックシート：ABSH小型・大型、BSH二輪、CO/HC、オパシメータ）をそのまま再現し、タップでチェックや値を入れ、様式Aの写真台紙は撮影写真を枠に合わせて貼れる。リスト表示と書類表示を切り替え、手書きもでき、A4のPDFで保存できる。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eceef1,#121416);--card:light-dark(#fff,#1d2024);--ink:light-dark(#1b1d20,#e9ebee);--mut:light-dark(#6b7178,#9aa1a9);--line:light-dark(#dcdfe4,#30353b);--acc:light-dark(#1d4ed8,#6b9bff);--accs:light-dark(#e3eafc,#1d2a47);--ok:light-dark(#1f7a55,#4cc08b);--oks:light-dark(#e1f3ea,#163327)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
 button,select,input{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
@@ -57,7 +58,10 @@ main{max-width:1100px;margin:0 auto;padding:10px max(12px,env(safe-area-inset-le
 
 <style>
 /* 書類 */
-#docs{--s:1}
+#docs{--s:1;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+#docs .pw{margin-left:max(0px,calc((100% - 794px * var(--s)) / 2));margin-right:0}
+.zm{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);padding:0 14px;font-weight:700;box-shadow:0 4px 16px #0002;color:var(--ink)}
+.zm[hidden]{display:none}
 .pw{width:calc(794px * var(--s));height:calc(1123px * var(--s));margin:0 auto 14px;box-shadow:0 1px 6px #0002}
 .pg{width:794px;height:1123px;transform:scale(var(--s));transform-origin:0 0;background:#fff;color:#000;position:relative;overflow:hidden;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","MS Gothic","Noto Sans CJK JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nt .pg{touch-action:none}
@@ -889,7 +893,7 @@ function render(){
   </div></div><main id="main"></main>`;
  $('#bBack').onclick=()=>{flush();go('home')};
  $('#bPdf').onclick=pdfDlg;$('#bMore').onclick=moreDlg;
- $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(edit)setEdit(false);tab=b.dataset.t;render();scrollTo(0,0)};
+ $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(edit)setEdit(false);tab=b.dataset.t;zoom=1;render();scrollTo(0,0)};
  const ba=$('#bAll');if(ba)ba.onclick=async()=>{const f=F();if(f.order.every(k=>rep.c[k])&&f.marks.every(k=>rep.mk[k])&&!await ask('すべてのチェックを外しますか？','外す'))return;toggleAll();const d=$('#docs');if(d)fillDoc(d,'chk')};
  const bb=$('#bBatch');if(bb)bb.onclick=()=>pick('*');
  const m=$('#main');
@@ -1003,7 +1007,8 @@ function renderDoc(m){
   ${['#d40000','#1a1a1a','#1446c8'].map(c=>`<button class="opt cd" data-c="${c}" style="--c:${c}" aria-label="ペンの色"><i></i></button>`).join('')}
   <button class="opt" data-m="eraser" aria-label="消しゴム">${IC.eraser}</button>
   <button class="opt" id="bUndo" aria-label="元に戻す">${IC.undo}</button>
-  <button class="pen" id="bPen" aria-label="ペン">${IC.pen}</button></div>`);
+  <button class="pen" id="bPen" aria-label="ペン">${IC.pen}</button></div><button class="zm" id="bZoom" hidden></button>`);
+ $('#bZoom').onclick=()=>{zoom=1;fit();$('#docs').scrollLeft=0};
  toolsUI();
  $('#fab').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='bPen'){if(edit)setEdit(false);mode=(mode==='hand')?'pen':'hand';toolsUI();if(mode==='pen'&&!LS.get('absh-penhint',0)){toast('もう一度押すとペン終了');LS.set('absh-penhint',1)}return}
@@ -1015,8 +1020,14 @@ function renderDoc(m){
  if(tab==='chk'&&!LS.get('absh-lphint',0)){toast('長押しで値を変更できます');LS.set('absh-lphint',1)}
 }
 function toolsUI(){const t=$('#fab');if(!t)return;const on=mode!=='hand';t.classList.toggle('open',on);$('#bPen').classList.toggle('on',on);t.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));t.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===color&&mode==='pen'));const d=$('#docs');if(d)d.classList.toggle('nt',(mode==='pen'||mode==='eraser')&&!stylus)}
-function fit(){const d=$('#docs');if(!d)return;const s=Math.min(1.4,(d.clientWidth-4)/794);d.style.setProperty('--s',s.toFixed(4))}
+let zoom=1;
+function fit(){const d=$('#docs');if(!d)return;const base=Math.min(1.4,(d.clientWidth-4)/794);d.style.setProperty('--s',(base*zoom).toFixed(4));const z=$('#bZoom');if(z){z.hidden=zoom<1.02;z.textContent=Math.round(zoom*100)+'%　元に戻す'}}
+function zoomAt(nz,cx,cy,ref){const d=$('#docs');if(!d)return;nz=Math.min(5,Math.max(1,nz));
+ const r=ref||{rect:d.getBoundingClientRect(),sl:d.scrollLeft,sy:scrollY,z:zoom};
+ const px=(cx-r.rect.left+r.sl)/r.z,py=(cy-r.rect.top)/r.z,top=r.rect.top+r.sy;
+ zoom=nz;fit();d.scrollLeft=px*zoom-(cx-r.rect.left);scrollTo(scrollX,top+py*zoom-cy)}
 addEventListener('resize',fit);
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 
 /* 手書き */
 const R=1.5;let drawing=null;
@@ -1035,6 +1046,7 @@ function bindDoc(docs){
   if(e.pointerType==='pen'&&!stylus){stylus=true;toolsUI()}
   if(!(mode==='pen'||mode==='eraser')||edit)return;
   if(e.pointerType==='touch'&&stylus)return;
+  if(drawing&&e.pointerType==='touch')return;
   const pg=e.target.closest('.pg');if(!pg)return;
   e.preventDefault();try{pg.setPointerCapture(e.pointerId)}catch{}
   const r=pg.getBoundingClientRect();
@@ -1047,6 +1059,18 @@ function bindDoc(docs){
  const end=e=>{const d=drawing;if(!d||e.pointerId!==d.id)return;drawing=null;lastPen=Date.now();
   if(mode==='pen'){if(d.s.p.length===3)dot(d.x,d.s);strokes(d.pid).push(d.s);hist.push({pid:d.pid,add:d.s})}else if(d.rem.length)hist.push({pid:d.pid,rem:d.rem});save()};
  docs.addEventListener('pointerup',end);docs.addEventListener('pointercancel',end);
+ let pin=null;
+ const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),mid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
+ docs.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();
+   if(drawing&&drawing.s){const pg=drawing.pg;drawing=null;redraw(pg)}else drawing=null;
+   const[cx,cy]=mid(e.touches);pin={d0:dist(e.touches),c0:[cx,cy],ref:{rect:docs.getBoundingClientRect(),sl:docs.scrollLeft,sy:scrollY,z:zoom}}}},{passive:false});
+ docs.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2){e.preventDefault();const[cx,cy]=mid(e.touches);
+   const nz=pin.ref.z*dist(e.touches)/pin.d0;const r=pin.ref;
+   const px=(pin.c0[0]-r.rect.left+r.sl)/r.z,py=(pin.c0[1]-r.rect.top)/r.z,top=r.rect.top+r.sy;
+   zoom=Math.min(5,Math.max(1,nz));fit();docs.scrollLeft=px*zoom-(cx-r.rect.left);scrollTo(scrollX,top+py*zoom-cy)}},{passive:false});
+ const pend=e=>{if(pin&&e.touches.length<2){pin=null;lastPen=Date.now()}};
+ docs.addEventListener('touchend',pend);docs.addEventListener('touchcancel',pend);
+ docs.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY/200),e.clientX,e.clientY)}},{passive:false});
  let lp=null;
  docs.addEventListener('pointerdown',e=>{if(mode!=='hand'||edit)return;const en=e.target.closest('[data-e]');if(!en)return;const x0=e.clientX,y0=e.clientY;
   lp={x0,y0,t:setTimeout(()=>{lp=null;lpAt=Date.now();valDlg(en.dataset.e,()=>fillDoc(docs,'chk'))},480)}});
