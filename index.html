@@ -989,7 +989,7 @@ function fillDoc(root,kind){
  root.querySelectorAll('[data-h]').forEach(e=>e.innerHTML=hdrHTML(e.dataset.h,e.dataset.o));
  root.querySelectorAll('[data-e]').forEach(e=>{const k=e.dataset.e;e.querySelector('.ev').textContent=valOf(k);e.classList.toggle('on',!!rep.c[k])});
  root.querySelectorAll('[data-m]').forEach(e=>e.classList.toggle('on',!!rep.mk[e.dataset.m]));
- root.querySelectorAll('[data-x]').forEach(e=>{const k=e.dataset.x;e.classList.toggle('st',!!rep.x[k]);if(!edit)e.textContent=signText(pfx+e.dataset.k,rep.sg[k])});
+ root.querySelectorAll('[data-x]').forEach(e=>{const k=e.dataset.x;e.classList.toggle('st',!!rep.xAll);if(!edit)e.textContent=signText(pfx+e.dataset.k,rep.sgAll)});
  root.querySelectorAll('[data-s]').forEach(e=>{const u=urls[e.dataset.s];e.innerHTML=u?`<img src="${u}" alt="">`:'<span class="phx">＋ 写真</span>'});
  root.querySelectorAll('[data-p2]').forEach(e=>{const k=e.dataset.p2;if(k==='dateJ'){const d=dparts(rep.h.date);e.textContent=d?`${d[0]}年${d[1]}月${d[2]}日`:'　　年　月　日'}else e.textContent=rep.h[k]||''});
  root.querySelectorAll('.pg').forEach(initInk);
@@ -997,18 +997,19 @@ function fillDoc(root,kind){
 function signBase(fk){return tpl[fk]!=null?tpl[fk]:(DEF[fk]||'')}
 function signText(fk,v){let i=0;return signBase(fk).replace(/「[ \u3000]*」/g,m=>{const x=v&&v[i++];return x?`「 ${x} 」`:m})}
 function signCount(fk){return (signBase(fk).match(/「[ \u3000]*」/g)||[]).length}
-function sgDlg(cell,after){
- const k=cell.dataset.x,fk=(docKind==='chk'?rep.form+':':'A:')+cell.dataset.k,n=signCount(fk),v=[...(rep.sg[k]||[])];
- const ch=['上','下','左','右'];
- const body=()=>Array.from({length:n},(_,i)=>`<div class="rw" style="margin:8px 0;align-items:center"><b style="flex:0 0 auto;min-width:3.5em">${n>1?(i+1)+'つ目':'符号'}</b><div class="chips" style="margin:0;flex:1">${ch.map(c=>`<button data-i="${i}" data-v="${c}" style="${v[i]===c?'background:var(--acc);color:#fff;border-color:var(--acc)':''}">${c}</button>`).join('')}<button data-i="${i}" data-v="">空欄</button></div></div>`).join('');
- const show=()=>modal(`<h3>「－」符号の記入</h3><p class="sub">操作卓で「－」がどの向きを表すかを選びます</p>${body()}
-  <div class="chips">${n>1?'<button data-p="下,右">「下」「右」にする</button><button data-p="上,左">「上」「左」にする</button>':''}<button data-a="st" style="${rep.x[k]?'background:var(--acc);color:#fff;border-color:var(--acc)':''}">${rep.x[k]?'斜線を外す':'斜線で消す（該当なし）'}</button></div>
+function sgDlg(after){
+ const v=[...(rep.sgAll||[])];
+ const ch=['上','下','左','右'],lb=['1つ目（上下方向）','2つ目（左右方向）'];
+ const on='background:var(--acc);color:#fff;border-color:var(--acc)';
+ const show=()=>modal(`<h3>「－」符号の記入</h3><p class="sub">すべての「－」符号の欄にまとめて入ります（カッコが1つの欄は1つ目の値）</p>
+  ${[0,1].map(i=>`<div style="margin:10px 0"><b style="font-size:14px">${lb[i]}</b><div class="chips" style="margin:6px 0 0">${ch.map(c=>`<button data-i="${i}" data-v="${c}" style="${v[i]===c?on:''}">${c}</button>`).join('')}<button data-i="${i}" data-v="" style="${!v[i]?on:''}">空欄</button></div></div>`).join('')}
+  <div class="chips"><button data-p="下,右">「下」「右」にする</button><button data-p="上,左">「上」「左」にする</button><button data-a="st" style="${rep.xAll?on:''}">${rep.xAll?'斜線を外す':'すべて斜線で消す（該当なし）'}</button></div>
   <div class="acts"><button data-a="x">キャンセル</button><button class="pri" data-a="ok">決定</button></div>`,b=>{
    if(b.dataset.i!=null){v[+b.dataset.i]=b.dataset.v;show();return}
    if(b.dataset.p){b.dataset.p.split(',').forEach((x,i)=>v[i]=x);show();return}
-   if(b.dataset.a==='st'){if(rep.x[k])delete rep.x[k];else rep.x[k]=1;save();show();return}
+   if(b.dataset.a==='st'){rep.xAll=!rep.xAll;save();show();return}
    if(b.dataset.a==='x'){close();after&&after();return}
-   if(v.some(x=>x))rep.sg[k]=v.slice(0,n);else delete rep.sg[k];save();close();after&&after()});
+   rep.sgAll=v.some(x=>x)?v.slice(0,2):null;save();close();after&&after()});
  show();
 }
 function txt(e){const d=document.createElement('div');d.innerHTML=e.innerHTML.replace(/<br\s*\/?>/gi,'\n').replace(/<\/span><span>/g,'　　');return d.textContent}
@@ -1103,7 +1104,7 @@ function bindDoc(docs){
   const en=e.target.closest('[data-e]');
   if(en){const k=en.dataset.e;if(!valOf(k)){valDlg(k,()=>fillDoc(docs,'chk'));return}if(rep.c[k])delete rep.c[k];else rep.c[k]=1;en.classList.toggle('on',!!rep.c[k]);save();return}
   const mk=e.target.closest('[data-m]');if(mk){const k=mk.dataset.m;if(rep.mk[k])delete rep.mk[k];else rep.mk[k]=1;mk.classList.toggle('on',!!rep.mk[k]);save();return}
-  const x=e.target.closest('[data-x]');if(x){sgDlg(x,()=>fillDoc(docs,docKind));return}
+  const x=e.target.closest('[data-x]');if(x){sgDlg(()=>fillDoc(docs,docKind));return}
   const s=e.target.closest('[data-s]');if(s){urls[s.dataset.s]?slotMenu(s.dataset.s):pick(s.dataset.s)}
  });
 }
