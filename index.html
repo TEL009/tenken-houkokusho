@@ -862,9 +862,9 @@ const F=()=>FORMS[rep.form]||DATA.forms[0];
 function migrate(r){
  if(!r.form){r.form='absh_s';r.pform='absh';const o=r.h||{};const mods={};[['A','Ａ'],['B','Ｂ'],['S','Ｓ'],['H','Ｈ']].forEach(([a,z])=>{if(o['m'+a]!=null)mods['m_'+z]=o['m'+a];if(o['n'+a]!=null)mods['n_'+z]=o['n'+a]});r.h={date:o.date,owner:o.owner,courseLabel:o.courseLabel,office:o.office,courseShort:o.courseShort,inspector:o.inspector,lic:o.lic,mods};r.c={};
   const ink={};for(const[k,v]of Object.entries(r.ink||{}))if(k.startsWith('fa-'))ink[k]=v;r.ink=ink}
- r.h=r.h||{};r.h.mods=r.h.mods||{};r.c=r.c||{};r.v=r.v||{};r.mk=r.mk||{};r.x=r.x||{};r.ink=r.ink||{};r.ph=r.ph||{};if(!r.pform)r.pform='absh';
+ r.h=r.h||{};r.h.mods=r.h.mods||{};r.c=r.c||{};r.v=r.v||{};r.sg=r.sg||{};r.mk=r.mk||{};r.x=r.x||{};r.ink=r.ink||{};r.ph=r.ph||{};if(!r.pform)r.pform='absh';
  return r}
-function newRep(form){const last=LS.get('absh-lasth2',DEFH);return{id:'r'+Date.now()+Math.random().toString(36).slice(2,6),form:form||LS.get('absh-lastform','absh_s'),pform:'absh',pm:false,h:{...DEFH,...last,mods:{...(last.mods||{})},date:today()},c:{},v:{},mk:{},x:{},ink:{},ph:{},upd:Date.now()}}
+function newRep(form){const last=LS.get('absh-lasth2',DEFH);return{id:'r'+Date.now()+Math.random().toString(36).slice(2,6),form:form||LS.get('absh-lastform','absh_s'),pform:'absh',pm:false,h:{...DEFH,...last,mods:{...(last.mods||{})},date:today()},c:{},v:{},mk:{},x:{},sg:{},ink:{},ph:{},upd:Date.now()}}
 const repName=r=>`${(r.h.date||'日付なし').replace(/-/g,'/')}　${r.h.courseShort||''}`;
 const valOf=k=>{const e=F().ent[k];if(rep.v[k]!=null)return rep.v[k];return rep.pm&&e.a?e.a:e.d};
 function prog1(r){const f=FORMS[r.form]||DATA.forms[0];const ks=[...f.order,...f.marks];const n=ks.filter(k=>(r.c[k]||r.mk[k])).length;return[n,ks.length]}
@@ -989,10 +989,27 @@ function fillDoc(root,kind){
  root.querySelectorAll('[data-h]').forEach(e=>e.innerHTML=hdrHTML(e.dataset.h,e.dataset.o));
  root.querySelectorAll('[data-e]').forEach(e=>{const k=e.dataset.e;e.querySelector('.ev').textContent=valOf(k);e.classList.toggle('on',!!rep.c[k])});
  root.querySelectorAll('[data-m]').forEach(e=>e.classList.toggle('on',!!rep.mk[e.dataset.m]));
- root.querySelectorAll('[data-x]').forEach(e=>e.classList.toggle('st',!!rep.x[e.dataset.x]));
+ root.querySelectorAll('[data-x]').forEach(e=>{const k=e.dataset.x;e.classList.toggle('st',!!rep.x[k]);if(!edit)e.textContent=signText(pfx+e.dataset.k,rep.sg[k])});
  root.querySelectorAll('[data-s]').forEach(e=>{const u=urls[e.dataset.s];e.innerHTML=u?`<img src="${u}" alt="">`:'<span class="phx">＋ 写真</span>'});
  root.querySelectorAll('[data-p2]').forEach(e=>{const k=e.dataset.p2;if(k==='dateJ'){const d=dparts(rep.h.date);e.textContent=d?`${d[0]}年${d[1]}月${d[2]}日`:'　　年　月　日'}else e.textContent=rep.h[k]||''});
  root.querySelectorAll('.pg').forEach(initInk);
+}
+function signBase(fk){return tpl[fk]!=null?tpl[fk]:(DEF[fk]||'')}
+function signText(fk,v){let i=0;return signBase(fk).replace(/「[ \u3000]*」/g,m=>{const x=v&&v[i++];return x?`「 ${x} 」`:m})}
+function signCount(fk){return (signBase(fk).match(/「[ \u3000]*」/g)||[]).length}
+function sgDlg(cell,after){
+ const k=cell.dataset.x,fk=(docKind==='chk'?rep.form+':':'A:')+cell.dataset.k,n=signCount(fk),v=[...(rep.sg[k]||[])];
+ const ch=['上','下','左','右'];
+ const body=()=>Array.from({length:n},(_,i)=>`<div class="rw" style="margin:8px 0;align-items:center"><b style="flex:0 0 auto;min-width:3.5em">${n>1?(i+1)+'つ目':'符号'}</b><div class="chips" style="margin:0;flex:1">${ch.map(c=>`<button data-i="${i}" data-v="${c}" style="${v[i]===c?'background:var(--acc);color:#fff;border-color:var(--acc)':''}">${c}</button>`).join('')}<button data-i="${i}" data-v="">空欄</button></div></div>`).join('');
+ const show=()=>modal(`<h3>「－」符号の記入</h3><p class="sub">操作卓で「－」がどの向きを表すかを選びます</p>${body()}
+  <div class="chips">${n>1?'<button data-p="下,右">「下」「右」にする</button><button data-p="上,左">「上」「左」にする</button>':''}<button data-a="st" style="${rep.x[k]?'background:var(--acc);color:#fff;border-color:var(--acc)':''}">${rep.x[k]?'斜線を外す':'斜線で消す（該当なし）'}</button></div>
+  <div class="acts"><button data-a="x">キャンセル</button><button class="pri" data-a="ok">決定</button></div>`,b=>{
+   if(b.dataset.i!=null){v[+b.dataset.i]=b.dataset.v;show();return}
+   if(b.dataset.p){b.dataset.p.split(',').forEach((x,i)=>v[i]=x);show();return}
+   if(b.dataset.a==='st'){if(rep.x[k])delete rep.x[k];else rep.x[k]=1;save();show();return}
+   if(b.dataset.a==='x'){close();after&&after();return}
+   if(v.some(x=>x))rep.sg[k]=v.slice(0,n);else delete rep.sg[k];save();close();after&&after()});
+ show();
 }
 function txt(e){const d=document.createElement('div');d.innerHTML=e.innerHTML.replace(/<br\s*\/?>/gi,'\n').replace(/<\/span><span>/g,'　　');return d.textContent}
 let docKind='chk';
@@ -1086,7 +1103,7 @@ function bindDoc(docs){
   const en=e.target.closest('[data-e]');
   if(en){const k=en.dataset.e;if(!valOf(k)){valDlg(k,()=>fillDoc(docs,'chk'));return}if(rep.c[k])delete rep.c[k];else rep.c[k]=1;en.classList.toggle('on',!!rep.c[k]);save();return}
   const mk=e.target.closest('[data-m]');if(mk){const k=mk.dataset.m;if(rep.mk[k])delete rep.mk[k];else rep.mk[k]=1;mk.classList.toggle('on',!!rep.mk[k]);save();return}
-  const x=e.target.closest('[data-x]');if(x){const k=x.dataset.x;if(rep.x[k])delete rep.x[k];else rep.x[k]=1;x.classList.toggle('st',!!rep.x[k]);save();return}
+  const x=e.target.closest('[data-x]');if(x){sgDlg(x,()=>fillDoc(docs,docKind));return}
   const s=e.target.closest('[data-s]');if(s){urls[s.dataset.s]?slotMenu(s.dataset.s):pick(s.dataset.s)}
  });
 }
@@ -1171,7 +1188,7 @@ function moreDlg(){
   if(a==='ed'){if(tab==='info')tab='chk';render();setEdit(true)}
   if(a==='bk')backup();
   if(a==='im'){const j=$('#jsonIn');j.value='';j.click()}
-  if(a==='dup'){flush();const r={...JSON.parse(JSON.stringify(rep)),id:'r'+Date.now()+Math.random().toString(36).slice(2,6),date:undefined,c:{},mk:{},x:{},ink:{},ph:{},upd:Date.now()};r.h.date=today();reps.push(r);await P('rep',r);await openRep(r.id,'info');toast('基本情報を引き継いで複製しました')}
+  if(a==='dup'){flush();const r={...JSON.parse(JSON.stringify(rep)),id:'r'+Date.now()+Math.random().toString(36).slice(2,6),date:undefined,c:{},mk:{},x:{},sg:{},ink:{},ph:{},upd:Date.now()};r.h.date=today();reps.push(r);await P('rep',r);await openRep(r.id,'info');toast('基本情報を引き継いで複製しました')}
   if(a==='cl'&&await ask('表示中の書類の手書きをすべて消しますか？','消す')){document.querySelectorAll('#docs .pg').forEach(pg=>{rep.ink[pg.dataset.p]=[];redraw(pg)});hist=[];save()}
   if(a==='tr'&&await ask('直した様式の文字をすべて元に戻しますか？','戻す')){tpl={};LS.set('absh-tpl2',tpl);render()}
   if(a==='dl'&&await ask(`「${repName(rep)}」を削除しますか？写真も消えます。`,'削除')){
@@ -1183,7 +1200,7 @@ function setEdit(on){
  if(!on&&edit&&docs){const pfx=docKind==='chk'?rep.form+':':'A:';docs.querySelectorAll('[data-k]').forEach(e=>{const k=pfx+e.dataset.k,t=txt(e);if(t!==DEF[k])tpl[k]=t;else delete tpl[k];e.removeAttribute('contenteditable')});LS.set('absh-tpl2',tpl);toast('様式の文字を保存しました')}
  edit=on;const eb=$('#ebar');if(eb)eb.remove();
  if(docs)docs.classList.toggle('ed',on);
- if(on&&docs){mode='hand';toolsUI();docs.querySelectorAll('[data-k]').forEach(e=>{try{e.contentEditable='plaintext-only'}catch{e.contentEditable='true'}});
+ if(on&&docs){const pf=docKind==='chk'?rep.form+':':'A:';docs.querySelectorAll('[data-x]').forEach(e=>e.textContent=signBase(pf+e.dataset.k));mode='hand';toolsUI();docs.querySelectorAll('[data-k]').forEach(e=>{try{e.contentEditable='plaintext-only'}catch{e.contentEditable='true'}});
   document.body.insertAdjacentHTML('beforeend','<div class="ebar" id="ebar"><span style="flex:1">文字をタップして直接書き換えられます。次の報告書にも反映されます。</span><button id="bEd">完了</button></div>');$('#bEd').onclick=()=>{setEdit(false);render()}}
 }
 
