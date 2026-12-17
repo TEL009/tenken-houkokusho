@@ -740,10 +740,11 @@ canvas.ink{position:absolute;left:0;top:0;width:794px;height:1123px;pointer-even
 .fab .opt{display:none}
 .fab.open .opt{display:grid}
 .fab .opt.on{background:var(--accs);color:var(--acc)}
-.fab .cd{width:36px}
-.fab .cd i{width:20px;height:20px;border-radius:50%;background:var(--c);display:block;box-shadow:0 0 0 2px var(--card),0 0 0 2px transparent}
+.fab .cd{width:40px}
+.fab .cd i{width:18px;height:18px;border-radius:50%;background:var(--c);display:grid;place-items:center;opacity:.45;transition:all .12s}
 .fab .cd.on{background:none}
-.fab .cd.on i{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.fab .cd.on i{width:28px;height:28px;opacity:1;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--mut)}
+.fab .cd.on i::after{content:"";width:7px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
 .ebar{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:31;background:#ffd970;color:#3a2a00;border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px #0002}
 .ebar button{border:0;border-radius:8px;background:#3a2a00;color:#fff;min-height:40px;padding:0 14px;font-weight:700}
 </style>
